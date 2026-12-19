@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم | مشروعك نيوز</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header class="header">
+        <div class="header-container">
+            <a href="index.html" class="logo">
+                <img src="/assets/new_logo.png" alt="مشروعك نيوز" class="logo-img">
+                <span class="logo-text">مشروعك<span class="logo-accent">نيوز</span></span>
+            </a>
+            
+            <nav class="nav-links">
+                <a href="index.html" class="nav-link"><i class="fa-solid fa-home"></i> عرض الموقع</a>
+                <button id="theme-toggle-btn" class="theme-btn" style="border:none; background:none; cursor:pointer;" aria-label="تغيير المظهر">
+                    <i class="fa-solid fa-moon moon-icon"></i>
+                    <i class="fa-solid fa-sun sun-icon"></i>
+                </button>
+            </nav>
+            
+            <div class="admin-actions">
+                <button class="btn-secondary btn-icon" id="open-settings-btn"><i class="fa-solid fa-gears"></i> إعدادات الربط</button>
+                <button class="btn-secondary btn-icon" id="logout-btn" style="border-color:#ef4444; color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> خروج</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Auth Check Loader (Shown while verifying session on slow networks) -->
+    <div id="admin-auth-loader" class="admin-auth-loader">
+        <div class="spinner"></div>
+        <span id="admin-auth-loader-text">جاري التحقق من الجلسة والاتصال بقاعدة البيانات...</span>
+    </div>
+
+    <!-- Main Content Area (Hidden by default for strict security until authenticated) -->
+    <main class="admin-container" id="admin-main-content" style="display: none;">
+        
+        <!-- Setup Notice for missing config -->
+        <div id="setup-notice" class="alert-error" style="display: none; background-color: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.2); color: #d97706; padding: 20px; border-radius: var(--border-radius-md); flex-direction: column; align-items: flex-start; gap: 10px; text-align: right; margin-bottom: 35px;">
+            <div style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem;">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.4rem;"></i>
+                <span>قاعدة بيانات الموقع غير مهيأة بعد!</span>
+            </div>
+            <p>لتتمكن من حفظ المقالات ورفع الصور بشكل دائم، يجب ربط الموقع بحسابات Firebase و Cloudinary الخاصة بك.</p>
+            <button class="btn-primary" id="setup-wizard-trigger-btn" style="width: auto; padding: 8px 20px; margin-top: 10px; background: #d97706;"><i class="fa-solid fa-plug"></i> ابدأ إعداد الربط الآن</button>
+        </div>
+
+        <!-- 1. Dashboard Listing View -->
+        <section class="dashboard-section" id="dashboard-view">
+            <div class="admin-header-row">
+                <div class="admin-title-area">
+                    <h2>لوحة إدارة المقالات</h2>
+                    <p>إضافة، تعديل، وحذف المقالات وتتبع تفاعلات الزوار.</p>
+                </div>
+                <div class="admin-actions">
+                    <button class="btn-primary btn-icon" id="create-article-btn"><i class="fa-solid fa-plus"></i> كتابة مقال جديد</button>
+                </div>
+            </div>
+
+            <!-- Statistics Summary Cards -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fa-solid fa-newspaper"></i></div>
+                    <div class="stat-info">
+                        <h3 id="stat-articles-count">0</h3>
+                        <p>إجمالي المقالات</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fa-solid fa-eye"></i></div>
+                    <div class="stat-info">
+                        <h3 id="stat-views-count">0</h3>
+                        <p>إجمالي المشاهدات</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fa-solid fa-comments"></i></div>
+                    <div class="stat-info">
+                        <h3 id="stat-comments-count">0</h3>
+                        <p>إجمالي التعليقات</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table Card -->
+            <div class="data-card">
+                <div class="data-card-header">
+                    <h3>جميع المقالات</h3>
+                    <div class="data-card-tools">
+                        <input type="text" id="admin-search-input" class="admin-search-input" placeholder="ابحث في المقالات...">
+                        <button type="button" class="btn-secondary btn-icon" id="refresh-articles-btn" style="padding: 6px 12px; font-size: 0.85rem;">
+                            <i class="fa-solid fa-rotate-right"></i> تحديث
+                        </button>
+                        <span class="badge badge-normal" id="db-status-badge">قاعدة البيانات: جاري الاتصال...</span>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>الصورة</th>
+                                <th>العنوان</th>
+                                <th>التصنيف</th>
+                                <th>المشاهدات</th>
+                                <th>تاريخ النشر</th>
+                                <th>الحالة</th>
+                                <th>خيارات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="articles-table-body">
+                            <!-- Populated dynamically -->
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                                    <i class="fa-solid fa-spinner fa-spin" style="font-size: 2rem; margin-bottom: 10px; display:block;"></i>
+                                    جاري تحميل المقالات...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Create/Edit Article Editor View (Hidden by default) -->
+        <section class="editor-section" id="editor-view">
+            <div class="admin-header-row" style="margin-bottom: 25px;">
+                <div class="admin-title-area">
+                    <h2 id="editor-page-title">كتابة مقال جديد</h2>
+                    <p>قم بصياغة مقالك وتعديل التنسيق وتأكيد الصور.</p>
+                </div>
+            </div>
+
+            <form id="article-form">
+                <input type="hidden" id="edit-article-id">
+                <input type="hidden" id="article-image-url">
+
+                <div class="editor-grid">
+                    <!-- Right side: Edit fields -->
+                    <div class="editor-card">
+                        <h3 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;"><i class="fa-solid fa-pen-nib"></i> بيانات المقال</h3>
+                        
+                        <div class="form-group">
+                            <label for="article-title">عنوان المقال</label>
+                            <input type="text" id="article-title" class="form-control" required placeholder="مثال: طلاب كلية الحاسبات يطورون...">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="article-excerpt">وصف قصير (مختصر المقال)</label>
+                            <textarea id="article-excerpt" class="form-control" style="min-height: 80px;" required placeholder="اكتب مقتطفاً جذاباً يظهر في الصفحة الرئيسية..."></textarea>
+                        </div>
+
+                        <div class="setup-grid" style="margin-bottom: 0;">
+                            <div class="form-group">
+                                <label for="article-category">تصنيف المقال</label>
+                                <select id="article-category" class="form-control" required>
+                                    <option value="أخبار التعليم">أخبار التعليم</option>
+                                    <option value="مشروعات تخرج">مشروعات تخرج</option>
+                                    <option value="ذكاء اصطناعي">ذكاء اصطناعي</option>
+                                    <option value="الجامعات والمعاهد">الجامعات والمعاهد</option>
+                                    <option value="تكنولوجيا التعليم">تكنولوجيا التعليم</option>
+                                    <option value="عام">عام</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="article-readtime">وقت القراءة المقدر (بالدقائق)</label>
+                                <input type="number" id="article-readtime" class="form-control" min="1" max="60" value="4" required>
+                            </div>
+                        </div>
+
+                        <div class="setup-grid" style="margin-bottom: 20px;">
+                            <div class="form-group">
+                                <label for="article-tags-input">الكلمات المفتاحية (Tags) - مفصولة بفواصل</label>
+                                <input type="text" id="article-tags-input" class="form-control" placeholder="مثال: ذكاء اصطناعي, تخرج, IoT">
+                            </div>
+                            <div class="form-group" style="display: flex; align-items: center; padding-top: 35px;">
+                                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none;">
+                                    <input type="checkbox" id="article-featured" style="width: 18px; height: 18px;">
+                                    <span>تثبيت كمقال مميز بالواجهة (Hero)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Cloudinary Image Upload Module -->
+                        <div class="form-group">
+                            <label>صورة الغلاف للمقال</label>
+                            <div class="upload-zone" id="image-upload-zone">
+                                <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                                <p style="font-weight:600; margin-bottom:5px;">اسحب الصورة وأفلتها هنا، أو اضغط للتصفح</p>
+                                <p style="font-size:0.8rem; color:var(--text-muted);">يدعم صيغ JPG, PNG, WEBP حتى حجم 5 ميجابايت</p>
+                                <input type="file" id="file-selector" accept="image/*" style="display: none;">
+                                
+                                <div class="progress-bar-container" id="upload-progress-container">
+                                    <div class="progress-bar" id="upload-progress"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="upload-preview-container" id="preview-image-box">
+                                <img src="" id="upload-preview-img" class="upload-preview" alt="Preview Image" onerror="this.src='/assets/team_pose.jpg'">
+                                <button type="button" class="remove-preview-btn" id="remove-image-btn" title="إزالة الصورة"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                            
+                            <div class="setup-grid" style="margin-top: 15px;" id="image-captions-box">
+                                <div class="form-group">
+                                    <label for="article-image-caption" style="font-size: 0.85rem;">عنوان توضيحي للصورة (اختياري)</label>
+                                    <input type="text" id="article-image-caption" class="form-control" placeholder="مثال: فريق العمل مع المشرفين">
+                                </div>
+                                <div class="form-group">
+                                    <label for="article-image-desc" style="font-size: 0.85rem;">وصف توضيحي تفصيلي (اختياري)</label>
+                                    <input type="text" id="article-image-desc" class="form-control" placeholder="مثال: أعضاء الفريق في الجامعة">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Markdown Content Area with Editor Toolbar -->
+                        <div class="form-group">
+                            <label>محتوى المقال (يدعم تنسيق Markdown)</label>
+                            <div class="editor-toolbar">
+                                <button type="button" class="toolbar-btn" data-tag="bold" title="نص عريض"><i class="fa-solid fa-bold"></i></button>
+                                <button type="button" class="toolbar-btn" data-tag="italic" title="نص مائل"><i class="fa-solid fa-italic"></i></button>
+                                <button type="button" class="toolbar-btn" data-tag="h2" title="عنوان رئيسي ثاني">H2</button>
+                                <button type="button" class="toolbar-btn" data-tag="h3" title="عنوان رئيسي ثالث">H3</button>
+                                <button type="button" class="toolbar-btn" data-tag="link" title="إضافة رابط ويب"><i class="fa-solid fa-link"></i></button>
+                                <button type="button" class="toolbar-btn" data-tag="list" title="قائمة نقطية"><i class="fa-solid fa-list"></i></button>
+                                <button type="button" class="toolbar-btn" data-tag="quote" title="اقتباس متميز"><i class="fa-solid fa-quote-right"></i></button>
+                            </div>
+                            <textarea id="article-content" class="editor-textarea" required placeholder="اكتب تفاصيل مقالك هنا باستخدام Markdown لتنسيق العناوين والقوائم..."></textarea>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div style="display: flex; gap: 12px; margin-top: 30px; justify-content: flex-end;">
+                            <button type="button" class="btn-secondary" id="cancel-editor-btn">إلغاء وتراجع</button>
+                            <button type="submit" class="btn-primary" style="width: auto; padding: 10px 40px;" id="save-article-btn"><i class="fa-solid fa-floppy-disk"></i> حفظ ونشر المقال</button>
+                        </div>
+
+                    </div>
+
+                    <!-- Left side: Live Preview -->
+                    <div class="editor-card" style="background-color: var(--bg-accent);">
+                        <h3 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;"><i class="fa-solid fa-magnifying-glass"></i> معاينة حية للمقال</h3>
+                        <div class="preview-panel" style="background: var(--bg-secondary); border-radius: var(--border-radius-md); padding: 25px; border: 1px solid var(--border-color); min-height: 500px;">
+                            <h1 class="preview-title" id="preview-title-val">عنوان المقال يظهر هنا...</h1>
+                            <img src="/assets/team_pose.jpg" id="preview-img-val" class="preview-image" alt="Preview" style="display:none;">
+                            <div class="preview-body" id="preview-body-val">
+                                <p style="color: var(--text-muted); font-style: italic;">اكتب محتوى المقال في الجانب الأيمن لمشاهدة المعاينة المنسقة هنا مباشرة...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+    </main>
+
+    <!-- Setup Settings Modal Overlay -->
+    <div class="modal-overlay" id="settings-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-plug"></i> إعدادات الربط بقواعد البيانات</h3>
+                <button class="modal-close" id="close-settings-btn">&times;</button>
+            </div>
+            <form id="settings-form">
+                
+                <h4 style="margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; color: var(--primary-color);">1. إعدادات Firebase Project</h4>
+                <div class="setup-grid">
+                    <div class="form-group">
+                        <label for="set-api-key">API Key</label>
+                        <input type="text" id="set-api-key" class="form-control" required placeholder="AIzaSy...">
+                    </div>
+                    <div class="form-group">
+                        <label for="set-auth-domain">Auth Domain</label>
+                        <input type="text" id="set-auth-domain" class="form-control" required placeholder="project-id.firebaseapp.com">
+                    </div>
+                </div>
+                <div class="setup-grid">
+                    <div class="form-group">
+                        <label for="set-project-id">Project ID</label>
+                        <input type="text" id="set-project-id" class="form-control" required placeholder="project-id">
+                    </div>
+                    <div class="form-group">
+                        <label for="set-storage-bucket">Storage Bucket</label>
+                        <input type="text" id="set-storage-bucket" class="form-control" required placeholder="project-id.appspot.com">
+                    </div>
+                </div>
+                <div class="setup-grid">
+                    <div class="form-group">
+                        <label for="set-sender-id">Messaging Sender ID</label>
+                        <input type="text" id="set-sender-id" class="form-control" required placeholder="1234567890">
+                    </div>
+                    <div class="form-group">
+                        <label for="set-app-id">App ID</label>
+                        <input type="text" id="set-app-id" class="form-control" required placeholder="1:1234:web:abcd...">
+                    </div>
+                </div>
+
+                <h4 style="margin: 20px 0 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; color: var(--accent-color);">2. إعدادات Cloudinary Image Cloud</h4>
+                <div class="setup-grid">
+                    <div class="form-group">
+                        <label for="set-cloud-name">Cloud Name</label>
+                        <input type="text" id="set-cloud-name" class="form-control" required placeholder="dxyz...">
+                    </div>
+                    <div class="form-group">
+                        <label for="set-upload-preset">Unsigned Upload Preset</label>
+                        <input type="text" id="set-upload-preset" class="form-control" required placeholder="preset-name">
+                    </div>
+                </div>
+                
+                <div style="background-color: rgba(27, 96, 236, 0.05); padding: 15px; border-radius: var(--border-radius-sm); font-size: 0.85rem; line-height: 1.6; margin-top: 15px; border-right: 4px solid var(--primary-color);">
+                    <strong>💡 معلومات هامة للتأمين:</strong>
+                    <ul style="padding-right: 15px; margin-top: 5px;">
+                        <li>يجب تفعيل <strong>Email & Password</strong> في تبويب Auth داخل كونسول Firebase.</li>
+                        <li>يجب أن تكون إعدادات الرفع في Cloudinary من نوع **Unsigned** للتمكن من رفع الصور مباشرة من المتصفح دون الحاجة لسيرفر وسيط.</li>
+                        <li>سيتم حفظ هذه البيانات بأمان محلياً في متصفحك الحالي فقط، ويمكنك كتابتها مباشرة في ملف <code>config.js</code> ليتم تفعيلها لجميع الزوار.</li>
+                    </ul>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" id="reset-settings-btn" style="border-color:#ef4444; color:#ef4444;"><i class="fa-solid fa-trash"></i> مسح الإعدادات</button>
+                    <button type="submit" class="btn-primary" style="width: auto; padding: 8px 30px;"><i class="fa-solid fa-check"></i> حفظ وإعادة التشغيل</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Success Article Creation Modal -->
+    <div class="modal-overlay" id="success-modal">
+        <div class="modal-card" style="max-width: 500px; text-align: center; padding: 35px; border-radius: var(--border-radius-lg); background: var(--bg-secondary); border: 1px solid var(--border-color); box-shadow: var(--shadow-lg);">
+            <div style="font-size: 4.5rem; color: #10b981; margin-bottom: 20px; animation: scaleUp 0.3s ease-out;">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <h3 style="font-size: 1.6rem; font-weight: 800; margin-bottom: 12px; color: var(--text-primary);" id="success-modal-title">تم نشر المقال بنجاح!</h3>
+            <p style="color: var(--text-muted); margin-bottom: 25px; font-weight: 600; font-size: 1.05rem; padding: 0 10px; word-break: break-word;" id="success-modal-art-title">عنوان المقال المكتوب يظهر هنا</p>
+            
+            <div class="form-group" style="margin-bottom: 25px; text-align: right;">
+                <label style="display: block; font-size: 0.9rem; margin-bottom: 8px; font-weight: bold; color: var(--text-secondary);"><i class="fa-solid fa-share-nodes"></i> رابط المقال المباشر للمشاركة:</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="success-article-url" class="form-control" readonly style="direction: ltr; font-size: 0.95rem; background-color: var(--bg-primary); text-align: left; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--border-radius-md); font-family: 'Outfit', sans-serif; flex-grow: 1;">
+                    <button type="button" class="btn-primary" id="copy-success-url-btn" style="width: auto; white-space: nowrap; padding: 0 25px; background: var(--primary-color); border: none; border-radius: var(--border-radius-md); color: white; cursor: pointer; transition: background var(--transition-fast);"><i class="fa-solid fa-copy"></i> نسخ</button>
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 12px; justify-content: center; margin-top: 15px;">
+                <a href="#" id="view-success-art-btn" target="_blank" class="btn-secondary btn-icon" style="background-color: var(--primary-color); color: white; border: none; padding: 10px 20px; border-radius: var(--border-radius-md); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; font-weight: bold;"><i class="fa-solid fa-eye"></i> عرض المقال</a>
+                <button type="button" class="btn-secondary" id="close-success-modal-btn" style="padding: 10px 20px; border-radius: var(--border-radius-md); border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); cursor: pointer;">لوحة التحكم</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Alerts Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Firebase SDK Compatibility Mode -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+    <!-- Markdown Parser Marked.js (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <!-- Central config and db layer -->
+    <script src="config.js"></script>
+    <script src="db.js"></script>
+
+    <!-- Admin dashboard controller JS logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Theme toggle
+            const themeToggleBtn = document.getElementById('theme-toggle-btn');
+            const currentTheme = localStorage.getItem('theme');
+            if (currentTheme === 'dark') document.body.classList.add('dark-theme');
+            themeToggleBtn.addEventListener('click', () => {
+                document.body.classList.toggle('dark-theme');
+                localStorage.setItem('theme', document.body.classList.contains('dark-theme') ? 'dark' : 'light');
+            });
+
+            // Dom elements mapping
+            const setupNotice = document.getElementById('setup-notice');
+            const dashboardView = document.getElementById('dashboard-view');
+            const editorView = document.getElementById('editor-view');
+            
+            const articlesTableBody = document.getElementById('articles-table-body');
+            const dbStatusBadge = document.getElementById('db-status-badge');
+            
+            // Statistics element
+            const statArticles = document.getElementById('stat-articles-count');
+            const statViews = document.getElementById('stat-views-count');
+            const statComments = document.getElementById('stat-comments-count');
+
+            // Setup buttons
+            const createBtn = document.getElementById('create-article-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            const openSettingsBtn = document.getElementById('open-settings-btn');
+            const closeSettingsBtn = document.getElementById('close-settings-btn');
+            const settingsModal = document.getElementById('settings-modal');
+            const settingsForm = document.getElementById('settings-form');
+            const resetSettingsBtn = document.getElementById('reset-settings-btn');
+            const setupWizardTrigger = document.getElementById('setup-wizard-trigger-btn');
+            const successModal = document.getElementById('success-modal');
+
+            // Editor form elements
+            const articleForm = document.getElementById('article-form');
+            const editIdInput = document.getElementById('edit-article-id');
+            const titleInput = document.getElementById('article-title');
+            const excerptInput = document.getElementById('article-excerpt');
+            const categorySelect = document.getElementById('article-category');
+            const readTimeInput = document.getElementById('article-readtime');
+            const tagsInput = document.getElementById('article-tags-input');
+            const featuredCheckbox = document.getElementById('article-featured');
+            const contentTextarea = document.getElementById('article-content');
+            const imageUrlHidden = document.getElementById('article-image-url');
+            
+            const imageCaptionInput = document.getElementById('article-image-caption');
+            const imageDescInput = document.getElementById('article-image-desc');
+            const captionsBox = document.getElementById('image-captions-box');
+
+            // File Upload mapping
+            const fileSelector = document.getElementById('file-selector');
+            const uploadZone = document.getElementById('image-upload-zone');
+            const uploadProgressContainer = document.getElementById('upload-progress-container');
+            const uploadProgress = document.getElementById('upload-progress');
+            const previewImageBox = document.getElementById('preview-image-box');
+            const uploadPreviewImg = document.getElementById('upload-preview-img');
+            const removeImageBtn = document.getElementById('remove-image-btn');
+
+            // Preview mapping
+            const previewTitle = document.getElementById('preview-title-val');
+            const previewImg = document.getElementById('preview-img-val');
+            const previewBody = document.getElementById('preview-body-val');
+
+            let allArticles = [];
+
+            // ----------------------------------------------------
+            // Toast Notification UI helper
+            // ----------------------------------------------------
+            const esc = (str) => (window.escapeHtml ? window.escapeHtml(str) : String(str ?? ''));
+            const adminAuthLoader = document.getElementById('admin-auth-loader');
+            const adminAuthLoaderText = document.getElementById('admin-auth-loader-text');
+            const adminMainContent = document.getElementById('admin-main-content');
+            const adminSearchInput = document.getElementById('admin-search-input');
+            const refreshArticlesBtn = document.getElementById('refresh-articles-btn');
+
+            function showToast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.innerHTML = `
+                    <i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'}"></i>
+                    <span>${esc(message)}</span>
+                `;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.remove();
+                }, 4000);
+            }
+
+            // ----------------------------------------------------
+            // Protection & Authentication Checks
+            // ----------------------------------------------------
+            let authResolved = false;
+
+            async function checkAdminAuth() {
+                if (!window.dbService) {
+                    setTimeout(checkAdminAuth, 100);
+                    return;
+                }
+
+                const ready = await window.dbService.ready(8000);
+
+                if (!ready && !window.dbService.hasValidConfig()) {
+                    // Firebase truly isn't configured yet
+                    if (adminAuthLoader) adminAuthLoader.style.display = 'none';
+                    setupNotice.style.display = 'flex';
+                    dbStatusBadge.className = 'badge badge-featured';
+                    dbStatusBadge.innerText = 'قاعدة البيانات: غير مهيأة';
+                    logoutBtn.style.display = 'none';
+                    adminMainContent.style.display = 'block';
+                    loadDashboardContent(false);
+
+                    const urlParams = new URLSearchParams(window.location.search);
+                    if (urlParams.get('action') === 'setup') {
+                        openSettingsModal();
+                    }
+                    return;
+                }
+
+                if (!ready) {
+                    // Config IS present, but SDK/network failed to load — do NOT show fake articles!
+                    if (adminAuthLoaderText) {
+                        adminAuthLoaderText.innerHTML = 'تعذر الاتصال بخادم Firebase حالياً. <button type="button" onclick="location.reload()" class="btn-primary" style="display:inline-flex;width:auto;padding:6px 18px;margin-right:8px;">إعادة المحاولة</button>';
+                    }
+                    return;
+                }
+
+                setupNotice.style.display = 'none';
+                dbStatusBadge.className = 'badge badge-normal';
+                dbStatusBadge.innerText = 'قاعدة البيانات: متصلة (سحابي)';
+
+                window.dbService.onAuthStateChanged(user => {
+                    if (authResolved) return;
+                    authResolved = true;
+
+                    if (!user) {
+                        window.location.href = 'login.html';
+                    } else {
+                        if (adminAuthLoader) adminAuthLoader.style.display = 'none';
+                        adminMainContent.style.display = 'block';
+                        window.dbService.seedDefaultDataIfNeeded();
+                        loadDashboardContent(true);
+                    }
+                });
+            }
+
+            checkAdminAuth();
+
+            if (refreshArticlesBtn) {
+                refreshArticlesBtn.addEventListener('click', () => {
+                    loadDashboardContent(true);
+                });
+            }
+
+            if (adminSearchInput) {
+                adminSearchInput.addEventListener('input', () => {
+                    renderArticlesTable();
+                });
+            }
+
+            // Logout event
+            logoutBtn.addEventListener('click', () => {
+                if (window.dbService && window.dbService.isInitialized) {
+                    window.dbService.logout().then(() => {
+                        window.location.href = 'login.html';
+                    });
+                }
+            });
+
+            // ----------------------------------------------------
+            // Dashboard Data Loading (Resilient for slow networks)
+            // ----------------------------------------------------
+            async function loadDashboardContent(forceServer = true) {
+                if (refreshArticlesBtn) {
+                    refreshArticlesBtn.disabled = true;
+                    refreshArticlesBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التحديث';
+                }
+
+                // Instant display from cache while server responds
+                if (allArticles.length === 0 && window.dbService) {
+                    const cached = window.dbService.getCachedArticles();
+                    if (cached && cached.length > 0) {
+                        allArticles = cached;
+                        renderArticlesTable();
+                        calculateStatistics();
+                    }
+                }
+
+                try {
+                    const articles = await window.dbService.getArticles({
+                        forceServer,
+                        timeoutMs: 11000,
+                        retries: 1
+                    });
+                    allArticles = articles;
+                    renderArticlesTable();
+                    calculateStatistics();
+
+                    if (window.dbService._lastDataSource === 'server') {
+                        dbStatusBadge.className = 'badge badge-normal';
+                        dbStatusBadge.innerText = 'قاعدة البيانات: متصلة (محدّث)';
+                    } else if (window.dbService._lastDataSource === 'firestore-cache' || window.dbService._lastDataSource === 'local-cache') {
+                        dbStatusBadge.className = 'badge badge-featured';
+                        dbStatusBadge.innerText = 'وضع غير متصل (نسخة محفوظة)';
+                    }
+                } catch (err) {
+                    console.error('Dashboard loading error:', err);
+                    dbStatusBadge.className = 'badge badge-featured';
+                    dbStatusBadge.innerText = 'تعذر الاتصال بالسيرفر';
+
+                    if (allArticles.length === 0) {
+                        articlesTableBody.innerHTML = `
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 40px;">
+                                    <i class="fa-solid fa-wifi" style="font-size: 2.2rem; color: #ef4444; margin-bottom: 12px; display: block;"></i>
+                                    <p style="font-weight: 700; margin-bottom: 6px;">تعذر جلب المقالات من قاعدة البيانات</p>
+                                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">قد يكون الإنترنت ضعيفاً أو منقطعاً حالياً.</p>
+                                    <button type="button" class="btn-primary" id="admin-retry-btn" style="display:inline-flex;width:auto;padding:8px 22px;gap:8px;align-items:center;">
+                                        <i class="fa-solid fa-rotate-right"></i> إعادة المحاولة
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                        const retryBtn = document.getElementById('admin-retry-btn');
+                        if (retryBtn) retryBtn.addEventListener('click', () => loadDashboardContent(true));
+                    } else {
+                        showToast('تعذر التحديث من السيرفر؛ يتم عرض آخر نسخة محفوظة.', 'error');
+                    }
+                } finally {
+                    if (refreshArticlesBtn) {
+                        refreshArticlesBtn.disabled = false;
+                        refreshArticlesBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> تحديث';
+                    }
+                }
+            }
+
+            function renderArticlesTable() {
+                const q = adminSearchInput ? adminSearchInput.value.trim().toLowerCase() : '';
+                const visibleArticles = q
+                    ? allArticles.filter(art =>
+                        String(art.title || '').toLowerCase().includes(q) ||
+                        String(art.category || '').toLowerCase().includes(q)
+                    )
+                    : allArticles;
+
+                if (visibleArticles.length === 0) {
+                    articlesTableBody.innerHTML = `
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                                ${q ? 'لا توجد مقالات مطابقة للبحث.' : 'لا توجد مقالات في قاعدة البيانات حالياً. اضغط على "كتابة مقال جديد" للبدء.'}
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                articlesTableBody.innerHTML = visibleArticles.map(art => {
+                    const dateStr = window.dbService
+                        ? window.dbService.formatDate(art.createdAt, { year: 'numeric', month: 'numeric', day: 'numeric' })
+                        : '';
+                    const featuredBadge = art.featured ? '<span class="badge badge-featured">مميز</span>' : '<span class="badge badge-normal">عادي</span>';
+                    const thumb = art.imageUrl || '/assets/team_pose.jpg';
+                    const viewUrl = `article.html?id=${encodeURIComponent(art.id)}`;
+
+                    return `
+                        <tr id="row-${esc(art.id)}">
+                            <td><img src="${esc(thumb)}" class="admin-thumb" alt="thumb" loading="lazy" onerror="this.onerror=null;this.src='/assets/team_pose.jpg'"></td>
+                            <td style="font-weight: 700; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${esc(art.title)}">${esc(art.title)}</td>
+                            <td><span class="badge badge-normal">${esc(art.category || 'عام')}</span></td>
+                            <td><i class="fa-solid fa-eye" style="color:var(--text-muted);"></i> ${Number(art.views) || 0}</td>
+                            <td style="white-space: nowrap;">${esc(dateStr)}</td>
+                            <td>${featuredBadge}</td>
+                            <td>
+                                <div class="actions-cell">
+                                    <a href="${viewUrl}" target="_blank" class="btn-action" title="عرض المقال"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                                    <button type="button" class="btn-action edit-btn" data-id="${esc(art.id)}" title="تعديل المقال"><i class="fa-solid fa-pencil"></i></button>
+                                    <button type="button" class="btn-action delete delete-btn" data-id="${esc(art.id)}" title="حذف المقال"><i class="fa-solid fa-trash-can"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                document.querySelectorAll('.edit-btn').forEach(btn => {
+                    btn.addEventListener('click', () => openEditor(btn.getAttribute('data-id')));
+                });
+
+                document.querySelectorAll('.delete-btn').forEach(btn => {
+                    btn.addEventListener('click', () => confirmDeleteArticle(btn.getAttribute('data-id')));
+                });
+            }
+
+            function calculateStatistics() {
+                statArticles.innerText = allArticles.length;
+                
+                // Sum views
+                const totalViews = allArticles.reduce((sum, art) => sum + (art.views || 0), 0);
+                statViews.innerText = totalViews;
+
+                // Load total comments count
+                let totalComments = 0;
+                if (!window.dbService.isInitialized) {
+                    // Static count for fallback
+                    statComments.innerText = 2; 
+                } else {
+                    // Let's count them based on commentsCount sum
+                    totalComments = allArticles.reduce((sum, art) => sum + (art.commentsCount || 0), 0);
+                    statComments.innerText = totalComments;
+                }
+            }
+
+            // Delete action logic
+            function confirmDeleteArticle(id) {
+                const article = allArticles.find(a => a.id === id);
+                if (!article) return;
+
+                if (confirm(`هل أنت متأكد من حذف المقال بالكامل؟\n\n"${article.title}"`)) {
+                    showToast("جاري الحذف...", "error");
+                    
+                    window.dbService.deleteArticle(id)
+                        .then(() => {
+                            showToast("تم حذف المقال والتعليقات المرفقة بنجاح!");
+                            // Refresh dashboard
+                            loadDashboardContent();
+                        })
+                        .catch(err => {
+                            console.error("Delete article error:", err);
+                            showToast("فشل الحذف. ربما بسبب صلاحيات Firebase Rules.", "error");
+                        });
+                }
+            }
+
+            // ----------------------------------------------------
+            // Settings Setup Wizard Modal Controller
+            // ----------------------------------------------------
+            function openSettingsModal() {
+                // Populate current settings
+                const config = window.MASHROU3AK_CONFIG;
+                document.getElementById('set-api-key').value = config.firebase.apiKey || '';
+                document.getElementById('set-auth-domain').value = config.firebase.authDomain || '';
+                document.getElementById('set-project-id').value = config.firebase.projectId || '';
+                document.getElementById('set-storage-bucket').value = config.firebase.storageBucket || '';
+                document.getElementById('set-sender-id').value = config.firebase.messagingSenderId || '';
+                document.getElementById('set-app-id').value = config.firebase.appId || '';
+                document.getElementById('set-cloud-name').value = config.cloudinary.cloudName || '';
+                document.getElementById('set-upload-preset').value = config.cloudinary.uploadPreset || '';
+
+                settingsModal.classList.add('active');
+            }
+
+            function closeSettingsModal() {
+                settingsModal.classList.remove('active');
+            }
+
+            openSettingsBtn.addEventListener('click', openSettingsModal);
+            if (setupWizardTrigger) setupWizardTrigger.addEventListener('click', openSettingsModal);
+            closeSettingsBtn.addEventListener('click', closeSettingsModal);
+
+            // Modal overlay click closure
+            settingsModal.addEventListener('click', (e) => {
+                if (e.target === settingsModal) closeSettingsModal();
+            });
+
+            // Save Settings form submit
+            settingsForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                const firebaseData = {
+                    apiKey: document.getElementById('set-api-key').value.trim(),
+                    authDomain: document.getElementById('set-auth-domain').value.trim(),
+                    projectId: document.getElementById('set-project-id').value.trim(),
+                    storageBucket: document.getElementById('set-storage-bucket').value.trim(),
+                    messagingSenderId: document.getElementById('set-sender-id').value.trim(),
+                    appId: document.getElementById('set-app-id').value.trim()
+                };
+
+                const cloudinaryData = {
+                    cloudName: document.getElementById('set-cloud-name').value.trim(),
+                    uploadPreset: document.getElementById('set-upload-preset').value.trim()
+                };
+
+                window.saveMashrou3akConfig(firebaseData, cloudinaryData);
+                showToast("تم حفظ الإعدادات نجاح! جاري إعادة التحميل...", "success");
+                
+                setTimeout(() => {
+                    window.location.href = 'admin-secure-dashboard.html';
+                }, 1500);
+            });
+
+            // Reset credentials
+            resetSettingsBtn.addEventListener('click', () => {
+                if (confirm("هل تريد مسح الإعدادات المخزنة محلياً بالكامل؟")) {
+                    window.resetMashrou3akConfig();
+                    showToast("تم مسح الإعدادات. جاري إعادة التشغيل...", "error");
+                    setTimeout(() => {
+                        window.location.href = 'admin-secure-dashboard.html';
+                    }, 1500);
+                }
+            });
+
+            // ----------------------------------------------------
+            // Markdown Form Editor Operations
+            // ----------------------------------------------------
+            createBtn.addEventListener('click', () => {
+                openEditor(null);
+            });
+
+            function openEditor(id = null) {
+                // Toggle display views
+                dashboardView.style.display = 'none';
+                editorView.style.display = 'block';
+
+                // Scroll to top
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                if (id === null) {
+                    // Add Mode
+                    document.getElementById('editor-page-title').innerText = 'كتابة مقال جديد';
+                    
+                    // Clear inputs
+                    articleForm.reset();
+                    editIdInput.value = '';
+                    imageUrlHidden.value = '';
+                    
+                    // Reset upload previews
+                    previewImageBox.style.display = 'none';
+                    uploadPreviewImg.src = '';
+                    uploadZone.style.display = 'block';
+                    captionsBox.style.display = 'none';
+
+                    // Set default read time
+                    readTimeInput.value = '4';
+                    
+                    // Setup preview defaults
+                    updatePreview();
+                } else {
+                    // Edit Mode
+                    document.getElementById('editor-page-title').innerText = 'تعديل مقال موجود';
+                    
+                    const art = allArticles.find(a => a.id === id);
+                    if (!art) return;
+
+                    editIdInput.value = art.id;
+                    titleInput.value = art.title;
+                    excerptInput.value = art.excerpt || '';
+                    categorySelect.value = art.category || 'عام';
+                    readTimeInput.value = art.readTime || '4';
+                    tagsInput.value = art.tags ? art.tags.join(', ') : '';
+                    featuredCheckbox.checked = !!art.featured;
+                    contentTextarea.value = art.content || '';
+                    imageUrlHidden.value = art.imageUrl || '';
+                    
+                    imageCaptionInput.value = art.imageCaption || '';
+                    imageDescInput.value = art.imageDesc || '';
+
+                    // Check image status
+                    if (art.imageUrl) {
+                        uploadZone.style.display = 'none';
+                        previewImageBox.style.display = 'block';
+                        uploadPreviewImg.src = art.imageUrl;
+                        captionsBox.style.display = 'grid';
+                    } else {
+                        uploadZone.style.display = 'block';
+                        previewImageBox.style.display = 'none';
+                        captionsBox.style.display = 'none';
+                    }
+
+                    updatePreview();
+                }
+            }
+
+            // Close editor and cancel
+            document.getElementById('cancel-editor-btn').addEventListener('click', () => {
+                editorView.style.display = 'none';
+                dashboardView.style.display = 'block';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            // Real-time Preview Bindings
+            titleInput.addEventListener('input', updatePreview);
+            contentTextarea.addEventListener('input', updatePreview);
+
+            function updatePreview() {
+                const title = titleInput.value.trim();
+                const content = contentTextarea.value;
+                const imageUrl = imageUrlHidden.value;
+
+                previewTitle.innerText = title || 'عنوان المقال يظهر هنا...';
+                
+                if (imageUrl) {
+                    previewImg.src = imageUrl;
+                    previewImg.style.display = 'block';
+                } else {
+                    previewImg.style.display = 'none';
+                }
+
+                if (content.trim()) {
+                    if (typeof marked !== 'undefined') {
+                        previewBody.innerHTML = marked.parse(content);
+                    } else {
+                        previewBody.innerHTML = content.replace(/\n/g, '<br>');
+                    }
+                } else {
+                    previewBody.innerHTML = '<p style="color: var(--text-muted); font-style: italic;">اكتب محتوى المقال في الجانب الأيمن لمشاهدة المعاينة المنسقة هنا مباشرة...</p>';
+                }
+            }
+
+            // Markdown Insertion helper buttons in toolbar
+            document.querySelectorAll('.toolbar-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tag = btn.getAttribute('data-tag');
+                    insertMarkdownTag(tag);
+                });
+            });
+
+            function insertMarkdownTag(type) {
+                const startPos = contentTextarea.selectionStart;
+                const endPos = contentTextarea.selectionEnd;
+                const text = contentTextarea.value;
+                const selected = text.substring(startPos, endPos);
+                
+                let replacement = '';
+                let cursorOffset = 0;
+
+                switch(type) {
+                    case 'bold':
+                        replacement = `**${selected || 'نص عريض'}**`;
+                        cursorOffset = selected ? 0 : 2;
+                        break;
+                    case 'italic':
+                        replacement = `*${selected || 'نص مائل'}*`;
+                        cursorOffset = selected ? 0 : 1;
+                        break;
+                    case 'h2':
+                        replacement = `\n## ${selected || 'عنوان رئيسي ثان'}\n`;
+                        cursorOffset = selected ? 0 : 4;
+                        break;
+                    case 'h3':
+                        replacement = `\n### ${selected || 'عنوان فرعي'}\n`;
+                        cursorOffset = selected ? 0 : 5;
+                        break;
+                    case 'link':
+                        replacement = `[${selected || 'اسم الرابط'}](https://example.com)`;
+                        cursorOffset = selected ? 12 : 1;
+                        break;
+                    case 'list':
+                        replacement = `\n*  ${selected || 'عنصر قائمة'}`;
+                        cursorOffset = selected ? 0 : 3;
+                        break;
+                    case 'quote':
+                        replacement = `\n> ${selected || 'اقتباس متميز'}\n`;
+                        cursorOffset = selected ? 0 : 2;
+                        break;
+                }
+
+                contentTextarea.value = text.substring(0, startPos) + replacement + text.substring(endPos);
+                contentTextarea.focus();
+                
+                // Adjust selections
+                const newCursor = startPos + replacement.length - cursorOffset;
+                contentTextarea.setSelectionRange(newCursor, newCursor);
+                
+                updatePreview();
+            }
+
+            // ----------------------------------------------------
+            // Cloudinary Client-Side Direct Image Upload Handler
+            // ----------------------------------------------------
+            
+            // Drag and drop events
+            uploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadZone.classList.add('dragover');
+            });
+
+            uploadZone.addEventListener('dragleave', () => {
+                uploadZone.classList.remove('dragover');
+            });
+
+            uploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadZone.classList.remove('dragover');
+                const file = e.dataTransfer.files[0];
+                if (file) handleImageUpload(file);
+            });
+
+            uploadZone.addEventListener('click', () => {
+                fileSelector.click();
+            });
+
+            fileSelector.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) handleImageUpload(file);
+            });
+
+            // Remove uploaded image
+            removeImageBtn.addEventListener('click', () => {
+                imageUrlHidden.value = '';
+                previewImageBox.style.display = 'none';
+                uploadZone.style.display = 'block';
+                captionsBox.style.display = 'none';
+                
+                // Reset file selection
+                fileSelector.value = '';
+                
+                updatePreview();
+                showToast("تمت إزالة صورة الغلاف.");
+            });
+
+            // Main Cloudinary Upload Method
+            function handleImageUpload(file) {
+                // Check if size > 5MB
+                if (file.size > 5 * 1024 * 1024) {
+                    showToast("حجم الصورة كبير جداً! الحد الأقصى هو 5 ميجابايت.", "error");
+                    return;
+                }
+
+                const cloudName = window.MASHROU3AK_CONFIG.cloudinary.cloudName;
+                const preset = window.MASHROU3AK_CONFIG.cloudinary.uploadPreset;
+
+                if (!cloudName || !preset || cloudName === "YOUR_CLOUD_NAME") {
+                    showToast("يجب إعداد Cloud Name و Upload Preset أولاً من إعدادات الربط.", "error");
+                    openSettingsModal();
+                    return;
+                }
+
+                // Show progress bar
+                uploadProgressContainer.style.display = 'block';
+                uploadProgress.style.width = '0%';
+                
+                const url = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('upload_preset', preset);
+
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', url, true);
+
+                // Track progress
+                xhr.upload.addEventListener('progress', (e) => {
+                    if (e.lengthComputable) {
+                        const percent = (e.loaded / e.total) * 100;
+                        uploadProgress.style.width = `${percent}%`;
+                    }
+                });
+
+                xhr.onload = function() {
+                    uploadProgressContainer.style.display = 'none';
+                    
+                    if (xhr.status === 200) {
+                        const response = JSON.parse(xhr.responseText);
+                        const uploadedUrl = response.secure_url;
+                        
+                        // Save url in form
+                        imageUrlHidden.value = uploadedUrl;
+                        
+                        // Switch UI views to preview mode
+                        uploadZone.style.display = 'none';
+                        previewImageBox.style.display = 'block';
+                        uploadPreviewImg.src = uploadedUrl;
+                        captionsBox.style.display = 'grid';
+
+                        updatePreview();
+                        showToast("تم رفع صورة الغلاف بنجاح!");
+                    } else {
+                        console.error("Cloudinary upload failed response:", xhr.responseText);
+                        showToast("فشل رفع الصورة لـ Cloudinary. تأكد من صحة إعدادات الربط والـ Preset.", "error");
+                    }
+                };
+
+                xhr.onerror = function() {
+                    uploadProgressContainer.style.display = 'none';
+                    showToast("خطأ في الاتصال بالإنترنت أثناء الرفع.", "error");
+                };
+
+                xhr.send(formData);
+            }
+
+            // ----------------------------------------------------
+            // Form Editor Submission
+            // ----------------------------------------------------
+            articleForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                if (!window.dbService.isInitialized) {
+                    showToast("لا يمكن حفظ التغييرات سحابياً في وضع عدم الاتصال بالقاعدة.", "error");
+                    return;
+                }
+
+                const id = editIdInput.value;
+                
+                // Construct article document fields
+                const tags = tagsInput.value.split(',')
+                    .map(t => t.trim())
+                    .filter(t => t.length > 0);
+
+                const articleData = {
+                    title: titleInput.value.trim(),
+                    excerpt: excerptInput.value.trim(),
+                    category: categorySelect.value,
+                    readTime: parseInt(readTimeInput.value) || 4,
+                    tags: tags,
+                    featured: featuredCheckbox.checked,
+                    content: contentTextarea.value,
+                    imageUrl: imageUrlHidden.value.trim(),
+                    imageCaption: imageCaptionInput.value.trim(),
+                    imageDesc: imageDescInput.value.trim(),
+                    author: "إدارة مشروعك نيوز"
+                };
+
+                // Show loading toast and update button state to prevent double submissions
+                showToast("جاري حفظ البيانات في قاعدة البيانات...", "success");
+                const saveBtn = document.getElementById('save-article-btn');
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ والنشر...';
+
+                let promise;
+                if (id) {
+                    // Update Mode
+                    promise = window.dbService.updateArticle(id, articleData);
+                } else {
+                    // Add Mode
+                    promise = window.dbService.createArticle(articleData);
+                }
+
+                promise.then((docRef) => {
+                    const articleId = id || (docRef && docRef.id);
+                    const articleTitle = titleInput.value.trim();
+                    const domainOrigin = window.location.origin;
+                    
+                    // Generate clean URL
+                    const articleLink = `${domainOrigin}/article?id=${articleId}`;
+                    
+                    showToast(id ? "تم تعديل المقال بنجاح!" : "تم نشر مقالك الجديد بنجاح!");
+                    
+                    // Populate success modal fields
+                    document.getElementById('success-modal-title').innerText = id ? 'تم تعديل المقال بنجاح!' : 'تم نشر المقال بنجاح!';
+                    document.getElementById('success-modal-art-title').innerText = articleTitle;
+                    document.getElementById('success-article-url').value = articleLink;
+                    document.getElementById('view-success-art-btn').href = articleLink;
+                    
+                    // Display success modal
+                    successModal.classList.add('active');
+                    
+                    // Reset editor form and hidden fields cleanly
+                    articleForm.reset();
+                    editIdInput.value = '';
+                    imageUrlHidden.value = '';
+                    previewImageBox.style.display = 'none';
+                    uploadPreviewImg.src = '';
+                    uploadZone.style.display = 'block';
+                    captionsBox.style.display = 'none';
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> حفظ ونشر المقال';
+                }).catch(err => {
+                    console.error("Firestore Save Error:", err);
+                    showToast("خطأ أثناء الحفظ. تأكد من إعدادات الـ Security Rules في Firebase.", "error");
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> حفظ ونشر المقال';
+                });
+            });
+            // Success Modal Event Listeners
+            document.getElementById('copy-success-url-btn').addEventListener('click', () => {
+                const urlInput = document.getElementById('success-article-url');
+                urlInput.select();
+                urlInput.setSelectionRange(0, 99999); // For mobile devices
+                navigator.clipboard.writeText(urlInput.value)
+                    .then(() => {
+                        showToast("تم نسخ رابط المقال المباشر!");
+                    })
+                    .catch(err => {
+                        console.error("Failed to copy text: ", err);
+                        showToast("حدث خطأ أثناء النسخ تلقائياً.", "error");
+                    });
+            });
+
+            document.getElementById('close-success-modal-btn').addEventListener('click', () => {
+                successModal.classList.remove('active');
+                editorView.style.display = 'none';
+                dashboardView.style.display = 'block';
+                loadDashboardContent();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+# ==========================================================================
+# Mashrou3ak News - .gitignore (Security & Clean Repo)
+# ==========================================================================
+
+# --- Deployment / Platform Local State ---
+.vercel/
+.netlify/
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+pglite-debug.log*
+emulators-data/
+
+# --- Secrets, Keys & Environment Variables ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+*.keystore
+*serviceAccount*.json
+*firebase-adminsdk*.json
+google-services.json
+GoogleService-Info.plist
+credentials.json
+secrets.json
+local.config.js
+
+# --- Node / Dependencies / Builds / Caches ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.cache/
+dist/
+build/
+coverage/
+*.log
+
+# --- Large / Private Documents & Personal Filenames ---
+assets/*.pdf
+assets/Ahmed Bahaa El-dien Mohammed-01069461770.jpg
+assets/Ahmed Mohammed Mahmoud-01004871381.jpg
+assets/Belal Rabea Khalifa-01118247476.jpg
+assets/Kareem Ashraf Hosny-01004289028.jpg
+assets/Mohammed Ahmed Mohammed Siddiq-01227897361.jpg
+
+# --- OS Generated Files ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# --- Editors & IDEs ---
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# --- Temporary & Backup Files ---
+*.tmp
+*.temp
+*.bak
+*.orig
+*.zip
+*.rar
+*.7z
+*.tar.gz

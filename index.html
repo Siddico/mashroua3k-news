@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مشروعك نيوز | البوابة الإخبارية لمشروعات التخرج والابتكارات</title>
+    <meta name="google-adsense-account" content="ca-pub-7850335621892716">
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="منصة مشروعك نيوز الإخبارية المتخصصة في رصد وتغطية ابتكارات الطلاب، مشروعات التخرج، وأخبار الجامعات وتكنولوجيا التعليم في مصر والوطن العربي.">
+    <meta name="keywords" content="مشروعك نيوز, Mashrou3ak News, جامعة بني سويف الأهلية, كلية الحاسبات, الذكاء الاصطناعي, مشروعات تخرج, إنترنت الأشياء, Flutter, ابتكارات الطلاب">
+    <meta name="author" content="مشروعك نيوز">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="مشروعك نيوز | البوابة الإخبارية لمشروعات التخرج والابتكارات">
+    <meta property="og:description" content="تغطية حصرية لأحدث ابتكارات الطلاب ومشروعات التخرج المتميزة وتكنولوجيا التعليم في مصر والوطن العربي.">
+    <meta property="og:image" content="/assets/new_logo.png">
+    
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:title" content="مشروعك نيوز | البوابة الإخبارية لمشروعات التخرج والابتكارات">
+    <meta property="twitter:description" content="تغطية حصرية لأحدث ابتكارات الطلاب ومشروعات التخرج المتميزة وتكنولوجيا التعليم في مصر والوطن العربي.">
+    <meta property="twitter:image" content="/assets/new_logo.png">
+
+    <!-- Fonts & CDNs Preconnect for Performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Deferred Scripts for Non-Blocking Rendering -->
+    <!-- Firebase SDK Compatibility Mode -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js" defer></script>
+
+    <!-- Central config and db layer -->
+    <script src="config.js" defer></script>
+    <script src="db.js" defer></script>
+    
+    <!-- Page script -->
+    <script src="script.js" defer></script>
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7850335621892716"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header class="header">
+        <div class="header-container">
+            <a href="index.html" class="logo" id="logo-brand">
+                <img src="/assets/new_logo.png" alt="مشروعك نيوز" class="logo-img">
+                <span class="logo-text">مشروعك<span class="logo-accent">نيوز</span></span>
+            </a>
+            
+            <nav class="nav-links" id="main-nav">
+                <a href="index.html" class="nav-link active" data-category="all">الرئيسية</a>
+                <a href="#" class="nav-link" data-category="أخبار التعليم">أخبار التعليم</a>
+                <a href="#" class="nav-link" data-category="مشروعات تخرج">مشروعات تخرج</a>
+                <a href="#" class="nav-link" data-category="ذكاء اصطناعي">ذكاء اصطناعي</a>
+            </nav>
+            
+            <div class="header-actions home-actions">
+                <button id="theme-toggle-btn" class="theme-btn" aria-label="تغيير المظهر">
+                    <i class="fa-solid fa-moon moon-icon"></i>
+                    <i class="fa-solid fa-sun sun-icon"></i>
+                </button>
+                <div class="search-box">
+                    <input type="text" placeholder="بحث عن مقال..." id="search-input">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hot Ticker / News Bar -->
+    <div class="ticker-wrap">
+        <div class="ticker-title">عاجل</div>
+        <div class="ticker-viewport">
+            <div class="ticker" id="breaking-ticker">
+                <div class="ticker-item">جاري جلب أحدث الأخبار العاجلة...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="main-layout wrapper">
+        
+        <!-- Right Column: News Content -->
+        <div class="article-content" style="box-shadow: none; background: transparent; padding: 0; border: none;">
+
+            <!-- Subtle Network / Offline Status Bar -->
+            <div id="network-status-bar" class="network-status-bar" role="status" aria-live="polite">
+                <span id="network-status-text"><i class="fa-solid fa-wifi"></i> يتم عرض النسخة المحفوظة مؤقتاً لضعف الاتصال بالإنترنت.</span>
+                <button type="button" id="network-retry-btn"><i class="fa-solid fa-rotate-right"></i> تحديث الآن</button>
+            </div>
+            
+            <!-- Featured Post (Hero) -->
+            <div id="featured-article-container">
+                <!-- Skeleton loader -->
+                <div class="featured-post-container">
+                    <div class="featured-post-img-wrap skeleton" style="min-height: 350px;"></div>
+                    <div class="featured-post-content">
+                        <div class="skeleton skeleton-text" style="width: 30%;"></div>
+                        <div class="skeleton skeleton-title"></div>
+                        <div class="skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-text" style="width: 80%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Latest News Grid -->
+            <section class="latest-news-section" style="margin-top: 40px;">
+                <h2 class="section-title-inside" style="margin-bottom: 25px;" id="news-section-title">
+                    <i class="fa-solid fa-newspaper"></i> أحدث الأخبار
+                </h2>
+                
+                <div class="news-cards-grid" id="news-grid-container">
+                    <!-- Skeletons -->
+                    <div class="news-card-item">
+                        <div class="news-card-img-wrap skeleton"></div>
+                        <div class="news-card-content">
+                            <div class="skeleton skeleton-text" style="width: 40%;"></div>
+                            <div class="skeleton skeleton-text" style="height: 24px; margin: 10px 0;"></div>
+                            <div class="skeleton skeleton-text"></div>
+                            <div class="skeleton skeleton-text" style="width: 70%;"></div>
+                        </div>
+                    </div>
+                    <div class="news-card-item">
+                        <div class="news-card-img-wrap skeleton"></div>
+                        <div class="news-card-content">
+                            <div class="skeleton skeleton-text" style="width: 40%;"></div>
+                            <div class="skeleton skeleton-text" style="height: 24px; margin: 10px 0;"></div>
+                            <div class="skeleton skeleton-text"></div>
+                            <div class="skeleton skeleton-text" style="width: 70%;"></div>
+                        </div>
+                    </div>
+                    <div class="news-card-item">
+                        <div class="news-card-img-wrap skeleton"></div>
+                        <div class="news-card-content">
+                            <div class="skeleton skeleton-text" style="width: 40%;"></div>
+                            <div class="skeleton skeleton-text" style="height: 24px; margin: 10px 0;"></div>
+                            <div class="skeleton skeleton-text"></div>
+                            <div class="skeleton skeleton-text" style="width: 70%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+        </div>
+        
+        <!-- Left Column: Sidebar -->
+        <aside class="sidebar">
+            
+            <!-- Sidebar Widget: Publisher Info -->
+            <div class="sidebar-widget info-widget">
+                <h3 class="widget-title">عن الصحيفة</h3>
+                <div class="widget-content">
+                    <p><strong>مشروعك نيوز</strong> هي نافذتكم التفاعلية لتغطية أحدث مشروعات التخرج والابتكارات لطلاب الجامعات المصرية وتكنولوجيا التعليم في الشرق الأوسط والعالم.</p>
+                </div>
+            </div>
+
+            <!-- Sidebar Widget: Trending Articles -->
+            <div class="sidebar-widget">
+                <h3 class="widget-title">الأكثر قراءة</h3>
+                <div class="latest-posts" id="trending-container">
+                    <!-- Skeletons -->
+                    <div class="sidebar-post-card">
+                        <div class="post-thumb skeleton" style="width: 60px; height: 60px;"></div>
+                        <div class="post-info" style="width: 100%;">
+                            <div class="skeleton skeleton-text"></div>
+                            <div class="skeleton skeleton-text short"></div>
+                        </div>
+                    </div>
+                    <div class="sidebar-post-card">
+                        <div class="post-thumb skeleton" style="width: 60px; height: 60px;"></div>
+                        <div class="post-info" style="width: 100%;">
+                            <div class="skeleton skeleton-text"></div>
+                            <div class="skeleton skeleton-text short"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Widget: Social Follow -->
+            <div class="sidebar-widget social-widget">
+                <h3 class="widget-title">تابعنا على</h3>
+                <div class="social-grid">
+                    <a href="https://www.facebook.com/profile.php?id=100055403727178" target="_blank" class="social-link fb" title="فيسبوك"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="https://t.me/Siddico" target="_blank" class="social-link tg" title="تليجرام"><i class="fa-brands fa-telegram"></i></a>
+                    <a href="https://www.linkedin.com/in/mohammedsiddico/" target="_blank" class="social-link ln" title="لينكد إن"><i class="fa-brands fa-linkedin-in"></i></a>
+                    <a href="https://wa.me/201227897361" target="_blank" class="social-link wa" title="واتساب"><i class="fa-brands fa-whatsapp"></i></a>
+                </div>
+            </div>
+            
+        </aside>
+
+    </main>
+
+    <!-- Footer Section -->
+    <footer class="footer" id="footer-section">
+        <div class="footer-container wrapper">
+            <div class="footer-brand">
+                <a href="index.html" class="logo footer-logo">
+                    <img src="/assets/new_logo.png" alt="مشروعك نيوز" class="logo-img">
+                    <span class="logo-text">مشروعك<span class="logo-accent">نيوز</span></span>
+                </a>
+                <p>صحيفة إلكترونية متخصصة في رصد وتغطية ابتكارات الطلاب، أخبار الجامعات والمعاهد، وتكنولوجيا التعليم في مصر والوطن العربي.</p>
+            </div>
+            <div class="footer-nav">
+                <h3>أقسام الصحيفة</h3>
+                <ul>
+                    <li><span style="cursor:pointer;" class="footer-cat-link" data-category="أخبار التعليم">أخبار التعليم</span></li>
+                    <li><span style="cursor:pointer;" class="footer-cat-link" data-category="الجامعات والمعاهد">الجامعات والمعاهد</span></li>
+                    <li><span style="cursor:pointer;" class="footer-cat-link" data-category="تكنولوجيا التعليم">تكنولوجيا التعليم</span></li>
+                    <li><span style="cursor:pointer;" class="footer-cat-link" data-category="مشروعات تخرج">مشروعات تخرج</span></li>
+                    <li><span style="cursor:pointer;" class="footer-cat-link" data-category="ذكاء اصطناعي">ذكاء اصطناعي</span></li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h3>معلومات عامة</h3>
+                <ul>
+                    <li><span>من نحن</span></li>
+                    <li><span>سياسة الخصوصية</span></li>
+                    <li><a href="https://wa.me/201227897361" target="_blank"><i class="fa-brands fa-whatsapp"></i> تواصل معنا (واتساب)</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="wrapper footer-bottom-flex">
+                <p>جميع الحقوق محفوظة © مشروعك نيوز 2026</p>
+                <div class="footer-social">
+                    <a href="https://www.facebook.com/profile.php?id=100055403727178" target="_blank" title="فيسبوك"><i class="fa-brands fa-facebook"></i></a>
+                    <a href="https://t.me/Siddico" target="_blank" title="تليجرام"><i class="fa-brands fa-telegram"></i></a>
+                    <a href="https://www.linkedin.com/in/mohammedsiddico/" target="_blank" title="لينكد إن"><i class="fa-brands fa-linkedin"></i></a>
+                    <a href="https://wa.me/201227897361" target="_blank" title="واتساب"><i class="fa-brands fa-whatsapp"></i></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جاري تحميل المقال... | مشروعك نيوز</title>
+    <meta name="google-adsense-account" content="ca-pub-7850335621892716">
+    
+    <!-- SEO Meta Tags (Dynamically updated by JS) -->
+    <meta name="description" content="اقرأ المقال كاملاً على منصة مشروعك نيوز الإخبارية لمشروعات التخرج والابتكارات.">
+    <meta name="author" content="مشروعك نيوز">
+    <meta id="og-title" property="og:title" content="جاري تحميل المقال... | مشروعك نيوز">
+    <meta id="og-desc" property="og:description" content="اقرأ المقال كاملاً على منصة مشروعك نيوز الإخبارية لمشروعات التخرج والابتكارات.">
+    <meta id="og-image" property="og:image" content="/assets/new_logo.png">
+
+    <!-- Fonts & CDNs Preconnect for Performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Deferred Scripts for Performance -->
+    <!-- Firebase SDK Compatibility Mode -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js" defer></script>
+
+    <!-- Markdown Parser Marked.js -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
+
+    <!-- Central config and db layer -->
+    <script src="config.js" defer></script>
+    <script src="db.js" defer></script>
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7850335621892716"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header class="header">
+        <div class="header-container">
+            <a href="index.html" class="logo" id="logo-brand">
+                <img src="/assets/new_logo.png" alt="مشروعك نيوز" class="logo-img">
+                <span class="logo-text">مشروعك<span class="logo-accent">نيوز</span></span>
+            </a>
+            
+            <nav class="nav-links" id="main-nav">
+                <a href="index.html" class="nav-link">الرئيسية</a>
+                <a href="index.html?category=أخبار التعليم" class="nav-link">أخبار التعليم</a>
+                <a href="index.html?category=مشروعات تخرج" class="nav-link">مشروعات تخرج</a>
+                <a href="index.html?category=ذكاء اصطناعي" class="nav-link">ذكاء اصطناعي</a>
+            </nav>
+            
+            <div class="header-actions">
+                <button id="theme-toggle-btn" class="theme-btn" aria-label="تغيير المظهر">
+                    <i class="fa-solid fa-moon moon-icon"></i>
+                    <i class="fa-solid fa-sun sun-icon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hot Ticker / News Bar -->
+    <div class="ticker-wrap">
+        <div class="ticker-title">عاجل</div>
+        <div class="ticker-viewport">
+            <div class="ticker" id="breaking-ticker">
+                <div class="ticker-item">جاري جلب أحدث الأخبار العاجلة...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="main-layout wrapper">
+        
+        <!-- Right Column: News Content -->
+        <article class="article-content" id="article-start">
+            <!-- Loading shimmer state -->
+            <div id="article-shimmer">
+                <div class="skeleton skeleton-text" style="width: 25%;"></div>
+                <div class="skeleton skeleton-title" style="height: 40px;"></div>
+                <div class="skeleton skeleton-text" style="width: 50%; height: 20px; margin-bottom: 30px;"></div>
+                <div class="skeleton skeleton-image" style="height: 350px;"></div>
+                <div class="skeleton skeleton-text"></div>
+                <div class="skeleton skeleton-text"></div>
+                <div class="skeleton skeleton-text" style="width: 80%;"></div>
+            </div>
+
+            <!-- Error 404 / Network view (Hidden by default) -->
+            <div id="article-error" style="display: none; text-align: center; padding: 60px 20px;">
+                <i id="article-error-icon" class="fa-solid fa-triangle-exclamation" style="font-size: 4rem; color: #ef4444; margin-bottom: 20px;"></i>
+                <h1 id="article-error-title" style="font-size: 1.8rem; margin-bottom: 10px;">المقال غير موجود</h1>
+                <p id="article-error-desc" style="color: var(--text-muted); margin-bottom: 30px;">يبدو أن هذا الرابط غير صحيح، أو أن المقال قد تم حذفه من قبل المسؤول.</p>
+                <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                    <button type="button" id="article-retry-btn" class="btn-primary" style="display: none; width: auto; padding: 10px 28px;"><i class="fa-solid fa-rotate-right"></i> إعادة المحاولة</button>
+                    <a href="index.html" class="btn-secondary" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 28px;">العودة للرئيسية</a>
+                </div>
+            </div>
+
+            <!-- Main Article Details Area (Hidden until loaded) -->
+            <div id="article-details" style="display: none;">
+                <!-- Breadcrumbs -->
+                <div class="breadcrumbs">
+                    <a href="index.html">الرئيسية</a> <i class="fa-solid fa-chevron-left"></i>
+                    <a href="#" id="breadcrumb-category">القسم</a> <i class="fa-solid fa-chevron-left"></i>
+                    <span id="breadcrumb-title" style="color: var(--text-muted);">عنوان الخبر</span>
+                </div>
+
+                <!-- Tags -->
+                <div class="tags-container" id="article-tags">
+                    <!-- Loaded dynamically -->
+                </div>
+
+                <!-- Title -->
+                <h1 class="article-title" id="detail-title">عنوان الخبر الرئيسي يظهر هنا بشكل كامل ومميز</h1>
+
+                <!-- Article Meta Info -->
+                <div class="article-meta">
+                    <div class="meta-right">
+                        <span class="meta-item"><i class="fa-solid fa-calendar-days"></i> <span id="detail-date">يوليو 11, 2026</span></span>
+                        <span class="meta-item"><i class="fa-solid fa-user"></i> بقلم: <span id="detail-author">مشروعك نيوز</span></span>
+                    </div>
+                    <div class="meta-left">
+                        <span class="meta-item"><i class="fa-solid fa-eye"></i> <span id="detail-views">0</span> مشاهدة</span>
+                        <span class="meta-item"><i class="fa-solid fa-stopwatch"></i> <span id="detail-readtime">0</span> دقائق قراءة</span>
+                    </div>
+                </div>
+
+                <!-- Share Buttons Row -->
+                <div class="share-container">
+                    <span class="share-label">مشاركة الخبر:</span>
+                    <div class="share-buttons">
+                        <a href="#" class="share-btn whatsapp" id="share-whatsapp" title="مشاركة عبر واتساب"><i class="fa-brands fa-whatsapp"></i></a>
+                        <a href="#" class="share-btn facebook" id="share-facebook" title="مشاركة عبر فيسبوك"><i class="fa-brands fa-facebook-f"></i></a>
+                        <a href="#" class="share-btn twitter" id="share-twitter" title="مشاركة عبر إكس"><i class="fa-brands fa-x-twitter"></i></a>
+                        <a href="#" class="share-btn linkedin" id="share-linkedin" title="مشاركة عبر لينكد إن"><i class="fa-brands fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+
+                <!-- Single Featured Image with caption support -->
+                <div class="featured-image-wrapper" id="detail-image-box" style="margin-bottom: 30px; border-radius: var(--border-radius-lg); overflow: hidden; border: 1px solid var(--border-color); display: none;">
+                    <img src="" id="detail-image" alt="Featured Image" style="width: 100%; display: block; object-fit: cover; max-height: 450px;" onerror="document.getElementById('detail-image-box').style.display='none'">
+                </div>
+
+                <!-- Article Body (Loaded dynamically as HTML from Markdown) -->
+                <div class="article-body" id="detail-body">
+                    <!-- Rich content goes here -->
+                </div>
+
+                <!-- Related Hashtags -->
+                <div class="article-hashtags" id="detail-hashtags">
+                    <!-- Dynamic hashtags -->
+                </div>
+
+                <!-- Feedback / Comment Section -->
+                <div class="comment-section">
+                    <h3>التعليقات (<span id="comments-count">0</span>)</h3>
+                    
+                    <!-- Comments list -->
+                    <div id="comments-list-container">
+                        <!-- Loaded dynamically -->
+                        <div class="skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-text short"></div>
+                    </div>
+
+                    <h3 style="margin-top: 40px; border-top: 1px solid var(--border-color); padding-top: 30px;">اكتب تعليقاً</h3>
+                    <form id="comment-form">
+                        <div class="form-group">
+                            <textarea placeholder="اكتب تعليقك هنا..." id="comment-text" required class="form-control" style="min-height: 120px;"></textarea>
+                        </div>
+                        <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+                            <div>
+                                <input type="text" placeholder="الاسم" id="comment-name" required class="form-control">
+                            </div>
+                            <div>
+                                <input type="email" placeholder="البريد الإلكتروني (لن ينشر)" id="comment-email" required class="form-control">
+                            </div>
+                        </div>
+                        <button type="submit" id="comment-submit-btn" class="btn-primary" style="width: auto; padding: 10px 30px;">إرسال التعليق</button>
+                    </form>
+                </div>
+            </div>
+        </article>
+        
+        <!-- Left Column: Sidebar -->
+        <aside class="sidebar">
+            
+            <!-- Sidebar Widget: Publisher Info -->
+            <div class="sidebar-widget info-widget">
+                <h3 class="widget-title">عن الصحيفة</h3>
+                <div class="widget-content">
+                    <p><strong>مشروعك نيوز</strong> هي منصتكم التفاعلية لتغطية أحدث مشروعات التخرج والابتكارات لطلاب الجامعات المصرية وتكنولوجيا التعليم في الشرق الأوسط والعالم.</p>
+                </div>
+            </div>
+
+            <!-- Sidebar Widget: Latest Articles -->
+            <div class="sidebar-widget">
+                <h3 class="widget-title">الأكثر قراءة</h3>
+                <div class="latest-posts" id="trending-container">
+                    <!-- Skeletons -->
+                    <div class="sidebar-post-card">
+                        <div class="post-thumb skeleton" style="width: 60px; height: 60px;"></div>
+                        <div class="post-info" style="width: 100%;">
+                            <div class="skeleton skeleton-text"></div>
+                            <div class="skeleton skeleton-text short"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Widget: Social Follow -->
+            <div class="sidebar-widget social-widget">
+                <h3 class="widget-title">تابعنا على</h3>
+                <div class="social-grid">
+                    <a href="https://www.facebook.com/profile.php?id=100055403727178" target="_blank" class="social-link fb" title="فيسبوك"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="https://t.me/Siddico" target="_blank" class="social-link tg" title="تليجرام"><i class="fa-brands fa-telegram"></i></a>
+                    <a href="https://www.linkedin.com/in/mohammedsiddico/" target="_blank" class="social-link ln" title="لينكد إن"><i class="fa-brands fa-linkedin-in"></i></a>
+                    <a href="https://wa.me/201227897361" target="_blank" class="social-link wa" title="واتساب"><i class="fa-brands fa-whatsapp"></i></a>
+                </div>
+            </div>
+            
+        </aside>
+
+    </main>
+
+    <!-- Footer Section -->
+    <footer class="footer" id="footer-section">
+        <div class="footer-container wrapper">
+            <div class="footer-brand">
+                <a href="index.html" class="logo footer-logo">
+                    <img src="/assets/new_logo.png" alt="مشروعك نيوز" class="logo-img">
+                    <span class="logo-text">مشروعك<span class="logo-accent">نيوز</span></span>
+                </a>
+                <p>صحيفة إلكترونية متخصصة في رصد وتغطية ابتكارات الطلاب، أخبار الجامعات والمعاهد، وتكنولوجيا التعليم في مصر والوطن العربي.</p>
+            </div>
+            <div class="footer-links" style="grid-column: span 2;">
+                <h3>تواصل معنا</h3>
+                <ul>
+                    <li><a href="https://wa.me/201227897361" target="_blank"><i class="fa-brands fa-whatsapp"></i> تواصل معنا مباشرة (واتساب)</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="wrapper footer-bottom-flex">
+                <p>جميع الحقوق محفوظة © مشروعك نيوز 2026</p>
+                <div class="footer-social">
+                    <a href="https://www.facebook.com/profile.php?id=100055403727178" target="_blank" title="فيسبوك"><i class="fa-brands fa-facebook"></i></a>
+                    <a href="https://t.me/Siddico" target="_blank" title="تليجرام"><i class="fa-brands fa-telegram"></i></a>
+                    <a href="https://www.linkedin.com/in/mohammedsiddico/" target="_blank" title="لينكد إن"><i class="fa-brands fa-linkedin"></i></a>
+                    <a href="https://wa.me/201227897361" target="_blank" title="واتساب"><i class="fa-brands fa-whatsapp"></i></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast Alerts Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Page Logic Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const esc = (str) => (window.escapeHtml ? window.escapeHtml(str) : String(str ?? ''));
+
+            // Theme toggle
+            const themeToggleBtn = document.getElementById('theme-toggle-btn');
+            const currentTheme = localStorage.getItem('theme');
+            if (currentTheme === 'dark') document.body.classList.add('dark-theme');
+            if (themeToggleBtn) {
+                themeToggleBtn.addEventListener('click', () => {
+                    document.body.classList.toggle('dark-theme');
+                    localStorage.setItem('theme', document.body.classList.contains('dark-theme') ? 'dark' : 'light');
+                });
+            }
+
+            // Toast Alert Handler
+            function showToast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.innerHTML = `
+                    <i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'}"></i>
+                    <span>${esc(message)}</span>
+                `;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.remove();
+                }, 4000);
+            }
+
+            // Get Article ID from URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const articleId = urlParams.get('id');
+
+            if (!articleId) {
+                showErrorState(true);
+                return;
+            }
+
+            let unsubscribeComments = () => {};
+            let commentsStarted = false;
+            let shareBound = false;
+            let renderedOnce = false;
+
+            function waitForDbService(maxWaitMs = 5000) {
+                if (window.dbService) return Promise.resolve(window.dbService);
+                return new Promise((resolve, reject) => {
+                    const start = Date.now();
+                    const timer = setInterval(() => {
+                        if (window.dbService) {
+                            clearInterval(timer);
+                            resolve(window.dbService);
+                        } else if (Date.now() - start >= maxWaitMs) {
+                            clearInterval(timer);
+                            reject(new Error('Database service failed to load'));
+                        }
+                    }, 80);
+                });
+            }
+
+            // Fetch and render article (cache-first + server refresh)
+            async function loadArticle() {
+                document.getElementById('article-error').style.display = 'none';
+                if (!renderedOnce) {
+                    document.getElementById('article-shimmer').style.display = 'block';
+                }
+
+                try {
+                    const db = await waitForDbService();
+
+                    // Instant paint from localStorage cache if available
+                    if (!renderedOnce) {
+                        const cachedList = db.getCachedArticles();
+                        const cachedArt = cachedList ? cachedList.find(a => a.id === articleId) : null;
+                        if (cachedArt) {
+                            renderedOnce = true;
+                            renderArticleDetails(cachedArt);
+                            if (cachedList.length > 0) {
+                                renderBreakingTicker(cachedList);
+                                renderTrendingWidget(cachedList);
+                            }
+                        }
+                    }
+
+                    // Fresh fetch from Firestore (with timeout + retry + offline fallbacks)
+                    const article = await db.getArticleById(articleId, { timeoutMs: 9500, retries: 1 });
+                    renderedOnce = true;
+                    renderArticleDetails(article);
+
+                    // Load sidebar & ticker in a SINGLE request
+                    loadSidebarAndTicker(db);
+                } catch (err) {
+                    console.error('Failed to load article:', err);
+                    if (!renderedOnce) {
+                        showErrorState(!!err.isNotFound);
+                    } else {
+                        showToast('تعذر تحديث بيانات المقال حالياً؛ يتم عرض النسخة المحفوظة.', 'error');
+                    }
+                }
+            }
+
+            function loadSidebarAndTicker(db) {
+                db.getArticles({ timeoutMs: 9000, retries: 1 })
+                    .then(articles => {
+                        renderBreakingTicker(articles);
+                        renderTrendingWidget(articles);
+                    })
+                    .catch(err => {
+                        console.warn('Sidebar/ticker fetch skipped:', err);
+                    });
+            }
+
+            function renderArticleDetails(art) {
+                document.getElementById('article-shimmer').style.display = 'none';
+                document.getElementById('article-error').style.display = 'none';
+                document.getElementById('article-details').style.display = 'block';
+
+                const title = art.title || 'مقال بدون عنوان';
+
+                // Set SEO Title
+                document.title = `${title} | مشروعك نيوز`;
+                document.getElementById('og-title').setAttribute('content', title);
+                if (art.excerpt) {
+                    document.getElementById('og-desc').setAttribute('content', art.excerpt);
+                }
+                if (art.imageUrl) {
+                    document.getElementById('og-image').setAttribute('content', art.imageUrl);
+                }
+
+                // Breadcrumbs & tags
+                const cat = art.category || 'عام';
+                document.getElementById('breadcrumb-category').innerText = cat;
+                document.getElementById('breadcrumb-category').href = `index.html?category=${encodeURIComponent(cat)}`;
+                document.getElementById('breadcrumb-title').innerText = title.length > 38 ? title.substring(0, 38) + '...' : title;
+
+                // Normalize tags (split any comma-separated tag strings stored in Firestore into clean individual pills)
+                function normalizeTags(rawTags, fallbackCat) {
+                    const source = Array.isArray(rawTags) && rawTags.length > 0 ? rawTags : [fallbackCat];
+                    const result = [];
+                    source.forEach(item => {
+                        if (!item) return;
+                        String(item)
+                            .split(/[,،]+/)
+                            .map(t => t.trim())
+                            .filter(Boolean)
+                            .forEach(t => {
+                                if (!result.includes(t)) result.push(t);
+                            });
+                    });
+                    return result.length > 0 ? result : [fallbackCat];
+                }
+
+                const tags = normalizeTags(art.tags, cat);
+
+                const tagsContainer = document.getElementById('article-tags');
+                tagsContainer.innerHTML = '';
+                tags.forEach(tag => {
+                    const tagPill = document.createElement('span');
+                    tagPill.className = 'tag-pill tag-blue';
+                    tagPill.innerText = tag;
+                    tagsContainer.appendChild(tagPill);
+                });
+
+                // Title and Meta
+                document.getElementById('detail-title').innerText = title;
+
+                const dateStr = window.dbService ? window.dbService.formatDate(art.createdAt) : '';
+                document.getElementById('detail-date').innerText = dateStr || 'حديثاً';
+                document.getElementById('detail-author').innerText = art.author || 'مشروعك نيوز';
+                document.getElementById('detail-views').innerText = Number(art.views) || 0;
+                document.getElementById('detail-readtime').innerText = art.readTime || '3';
+
+                // Featured Image
+                const img = document.getElementById('detail-image');
+                const imgBox = document.getElementById('detail-image-box');
+                if (art.imageUrl) {
+                    img.onerror = () => { imgBox.style.display = 'none'; };
+                    img.src = art.imageUrl;
+                    img.alt = title;
+                    imgBox.style.display = 'block';
+
+                    const existingCaptions = imgBox.querySelectorAll('.carousel-caption');
+                    existingCaptions.forEach(c => c.remove());
+
+                    if (art.imageCaption) {
+                        const captionDiv = document.createElement('div');
+                        captionDiv.className = 'carousel-caption';
+                        captionDiv.style.position = 'static';
+                        captionDiv.style.background = 'var(--bg-accent)';
+                        captionDiv.style.color = 'var(--text-primary)';
+                        captionDiv.style.padding = '12px 20px';
+                        captionDiv.style.borderRadius = '0 0 var(--border-radius-lg) var(--border-radius-lg)';
+                        captionDiv.style.borderTop = '1px solid var(--border-color)';
+                        captionDiv.innerHTML = `
+                            <h3 style="font-size: 0.98rem; font-weight: 700; margin-bottom: 2px;">${esc(art.imageCaption)}</h3>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">${esc(art.imageDesc || '')}</p>
+                        `;
+                        imgBox.appendChild(captionDiv);
+                    }
+                } else {
+                    imgBox.style.display = 'none';
+                }
+
+                // Render content body (Markdown -> HTML)
+                const bodyContainer = document.getElementById('detail-body');
+                if (typeof marked !== 'undefined') {
+                    bodyContainer.innerHTML = marked.parse(art.content || '');
+                    // Make external links open safely in new tab
+                    bodyContainer.querySelectorAll('a[href^="http"]').forEach(a => {
+                        a.setAttribute('target', '_blank');
+                        a.setAttribute('rel', 'noopener noreferrer');
+                    });
+                } else {
+                    bodyContainer.innerHTML = esc(art.content || '').replace(/\n/g, '<br>');
+                }
+
+                // Hashtags (uses normalized individual tags)
+                const hashContainer = document.getElementById('detail-hashtags');
+                hashContainer.innerHTML = '';
+                tags.forEach(tag => {
+                    const hash = document.createElement('span');
+                    hash.innerText = `#${String(tag).replace(/\s+/g, '_')}`;
+                    hashContainer.appendChild(hash);
+                });
+
+                // Social share links
+                const shareUrl = encodeURIComponent(window.location.href);
+                const shareTitle = encodeURIComponent(title);
+
+                document.getElementById('share-whatsapp').href = `https://api.whatsapp.com/send?text=${shareTitle}%20${shareUrl}`;
+                document.getElementById('share-facebook').href = `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`;
+                document.getElementById('share-twitter').href = `https://twitter.com/intent/tweet?text=${shareTitle}&url=${shareUrl}`;
+                document.getElementById('share-linkedin').href = `https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`;
+
+                if (!shareBound) {
+                    shareBound = true;
+                    document.querySelectorAll('.share-btn').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            window.open(btn.getAttribute('href'), '_blank', 'width=600,height=400,resizable=yes');
+                        });
+                    });
+                }
+
+                // Load comments once
+                if (!commentsStarted) {
+                    commentsStarted = true;
+                    listenToComments();
+                }
+            }
+
+            function listenToComments() {
+                const commentsContainer = document.getElementById('comments-list-container');
+
+                unsubscribeComments = window.dbService.getComments(articleId, (comments) => {
+                    document.getElementById('comments-count').innerText = comments.length;
+
+                    if (comments.length === 0) {
+                        commentsContainer.innerHTML = `<div class="empty-comments">لا توجد تعليقات بعد. كن أول من يعلق!</div>`;
+                        return;
+                    }
+
+                    commentsContainer.innerHTML = comments.map(comment => {
+                        const dateStr = window.dbService
+                            ? window.dbService.formatDate(comment.createdAt, { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                            : '';
+                        return `
+                            <div class="comment-item">
+                                <div class="comment-meta-row">
+                                    <span class="commenter-name">${esc(comment.name)}</span>
+                                    <span class="comment-date">${esc(dateStr)}</span>
+                                </div>
+                                <div class="comment-text" style="white-space: pre-wrap;">${esc(comment.content)}</div>
+                            </div>
+                        `;
+                    }).join('');
+                }, () => {
+                    if (commentsContainer && !commentsContainer.querySelector('.comment-item')) {
+                        commentsContainer.innerHTML = `<div class="empty-comments">تعذر تحميل التعليقات حالياً لضعف الاتصال.</div>`;
+                    }
+                });
+            }
+
+            // Comment Form Submit Handler
+            const commentForm = document.getElementById('comment-form');
+            const commentSubmitBtn = document.getElementById('comment-submit-btn');
+            if (commentForm) {
+                commentForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+
+                    const name = document.getElementById('comment-name').value.trim();
+                    const email = document.getElementById('comment-email').value.trim();
+                    const content = document.getElementById('comment-text').value.trim();
+
+                    if (!name || !email || !content) {
+                        showToast('يرجى تعبئة جميع الحقول المطلوبة.', 'error');
+                        return;
+                    }
+
+                    if (commentSubmitBtn) {
+                        commentSubmitBtn.disabled = true;
+                        commentSubmitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الإرسال...';
+                    }
+
+                    window.dbService.addComment(articleId, { name, email, content })
+                        .then(() => {
+                            showToast('تم نشر تعليقك بنجاح!');
+                            document.getElementById('comment-text').value = '';
+                        })
+                        .catch(err => {
+                            console.error('Error adding comment:', err);
+                            showToast('حدث خطأ أثناء إرسال التعليق. تأكد من اتصالك بالإنترنت.', 'error');
+                        })
+                        .finally(() => {
+                            if (commentSubmitBtn) {
+                                commentSubmitBtn.disabled = false;
+                                commentSubmitBtn.innerHTML = 'إرسال التعليق';
+                            }
+                        });
+                });
+            }
+
+            function renderBreakingTicker(articles) {
+                const ticker = document.getElementById('breaking-ticker');
+                if (!ticker) return;
+                const latest = articles.slice(0, 6);
+                if (latest.length === 0) {
+                    ticker.innerHTML = `<div class="ticker-item">تابعوا أحدث مشروعات التخرج على مشروعك نيوز.</div>`;
+                    return;
+                }
+                const itemsHtml = latest
+                    .map(art => `<div class="ticker-item"><a href="article.html?id=${encodeURIComponent(art.id)}">${esc(art.title)}</a></div>`)
+                    .join('');
+                // Duplicate once for seamless infinite RTL marquee
+                ticker.innerHTML = itemsHtml + itemsHtml;
+            }
+
+            function renderTrendingWidget(articles) {
+                const trendingContainer = document.getElementById('trending-container');
+                if (!trendingContainer) return;
+
+                const sorted = [...articles]
+                    .sort((a, b) => (Number(b.views) || 0) - (Number(a.views) || 0))
+                    .slice(0, 4);
+
+                if (sorted.length === 0) {
+                    trendingContainer.innerHTML = `<p class="empty-comments">لا تتوفر إحصاءات حالياً</p>`;
+                    return;
+                }
+
+                trendingContainer.innerHTML = sorted.map(post => {
+                    const dateStr = window.dbService
+                        ? window.dbService.formatDate(post.createdAt, { year: 'numeric', month: 'short', day: 'numeric' })
+                        : '';
+                    const imgUrl = post.imageUrl || '/assets/team_pose.jpg';
+                    return `
+                        <a href="article.html?id=${encodeURIComponent(post.id)}" class="sidebar-post-card">
+                            <div class="post-thumb">
+                                <img src="${esc(imgUrl)}" alt="${esc(post.title)}" loading="lazy" onerror="this.onerror=null;this.src='/assets/team_pose.jpg'">
+                            </div>
+                            <div class="post-info">
+                                <h4>${esc(post.title)}</h4>
+                                <span class="post-date"><i class="fa-solid fa-eye"></i> ${Number(post.views) || 0} مشاهدة • ${esc(dateStr)}</span>
+                            </div>
+                        </a>
+                    `;
+                }).join('');
+            }
+
+            function showErrorState(isNotFound) {
+                document.getElementById('article-shimmer').style.display = 'none';
+                document.getElementById('article-details').style.display = 'none';
+                document.getElementById('article-error').style.display = 'block';
+
+                const icon = document.getElementById('article-error-icon');
+                const title = document.getElementById('article-error-title');
+                const desc = document.getElementById('article-error-desc');
+                const retryBtn = document.getElementById('article-retry-btn');
+
+                if (isNotFound) {
+                    icon.className = 'fa-solid fa-triangle-exclamation';
+                    title.innerText = 'المقال غير موجود';
+                    desc.innerText = 'يبدو أن هذا الرابط غير صحيح، أو أن المقال قد تم حذفه من قبل المسؤول.';
+                    retryBtn.style.display = 'none';
+                } else {
+                    icon.className = 'fa-solid fa-wifi';
+                    title.innerText = 'تعذر تحميل المقال حالياً';
+                    desc.innerText = 'يبدو أن الاتصال بالإنترنت ضعيف أو منقطع. يرجى المحاولة مرة أخرى.';
+                    retryBtn.style.display = 'inline-flex';
+                    retryBtn.onclick = () => loadArticle();
+                }
+            }
+
+            // Start Loading
+            loadArticle();
+
+            // Auto-retry when connection returns if article failed
+            window.addEventListener('online', () => {
+                if (!renderedOnce) loadArticle();
+            });
+
+            // Cleanup subscription on unload
+            window.addEventListener('beforeunload', () => {
+                if (typeof unsubscribeComments === 'function') unsubscribeComments();
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Function to check if the user is authenticated as admin
+    function isAdmin() {
+      return request.auth != null;
+    }
+    
+    // Articles rules
+    match /articles/{articleId} {
+      // Anyone can read articles
+      allow read: if true;
+      // Only authenticated admin users can create or delete articles
+      allow create, delete: if isAdmin();
+      // Admin can update anything, OR anyone can update ONLY the views and commentsCount fields (for counting page visits and comments)
+      allow update: if isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'commentsCount'])
+      );
+      
+      // Sub-collection comments rules
+      match /comments/{commentId} {
+        // Anyone can read comments
+        allow read: if true;
+        
+        // Anyone can write comments but they must fit strict schema rules (no hacking/malicious data injection)
+        allow create: if request.resource.data.name is string &&
+                        request.resource.data.name.size() > 0 &&
+                        request.resource.data.name.size() < 100 &&
+                        request.resource.data.content is string &&
+                        request.resource.data.content.size() > 0 &&
+                        request.resource.data.content.size() < 2000 &&
+                        request.resource.data.email is string &&
+                        request.resource.data.email.matches('.+@.+\\..+');
+        
+        // Only authenticated admin users can modify or delete comments (e.g. comment moderation)
+        allow update, delete: if isAdmin();
+      }
+    }
+  }
+}

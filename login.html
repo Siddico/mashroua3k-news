@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل دخول المسؤول | مشروعك نيوز</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="login-body">
+
+    <div class="login-card">
+        <div class="login-header">
+            <a href="index.html" class="logo">
+                <img src="/assets/new_logo.png" alt="مشروعك نيوز" class="logo-img">
+                <span class="logo-text">مشروعك<span class="logo-accent">نيوز</span></span>
+            </a>
+            <h2>تسجيل دخول لوحة التحكم</h2>
+        </div>
+
+        <div id="error-alert" class="alert-error" style="display: none;">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span id="error-message">خطأ في البريد الإلكتروني أو كلمة المرور.</span>
+        </div>
+
+        <div id="config-warning" class="alert-error" style="display: none; background-color: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.2); color: #d97706;">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>قاعدة البيانات غير مهيأة بعد. يمكنك الدخول مباشرة بدون حساب لضبط الإعدادات.</span>
+        </div>
+
+        <form id="login-form">
+            <div class="form-group">
+                <label for="login-email">البريد الإلكتروني</label>
+                <input type="email" id="login-email" class="form-control" placeholder="admin@example.com" required>
+            </div>
+            <div class="form-group">
+                <label for="login-password">كلمة المرور</label>
+                <input type="password" id="login-password" class="form-control" placeholder="••••••••" required>
+            </div>
+            <button type="submit" id="submit-btn" class="btn-primary">
+                <i class="fa-solid fa-right-to-bracket"></i> تسجيل الدخول
+            </button>
+        </form>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <a href="index.html" style="color: var(--text-muted); font-size: 0.9rem;"><i class="fa-solid fa-arrow-left"></i> العودة للرئيسية</a>
+        </div>
+    </div>
+
+    <!-- Firebase SDK Compatibility Mode -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+    <!-- Central config and db layer -->
+    <script src="config.js"></script>
+    <script src="db.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const loginForm = document.getElementById('login-form');
+            const errorAlert = document.getElementById('error-alert');
+            const errorMessage = document.getElementById('error-message');
+            const configWarning = document.getElementById('config-warning');
+            const submitBtn = document.getElementById('submit-btn');
+
+            // Set background color theme based on system or settings
+            const currentTheme = localStorage.getItem('theme');
+            if (currentTheme === 'dark') {
+                document.body.classList.add('dark-theme');
+            }
+
+            // Check if Firebase is set up (properly awaiting ready() so slow connections don't misreport)
+            async function checkSetup() {
+                if (!window.dbService) {
+                    setTimeout(checkSetup, 100);
+                    return;
+                }
+
+                const ready = await window.dbService.ready(8000);
+                if (!ready && !window.dbService.hasValidConfig()) {
+                    configWarning.style.display = 'flex';
+                    submitBtn.innerHTML = '<i class="fa-solid fa-gear"></i> الانتقال للإعدادات';
+                    submitBtn.type = 'button';
+                    submitBtn.addEventListener('click', () => {
+                        window.location.href = 'admin-secure-dashboard.html?action=setup';
+                    });
+                    return;
+                }
+
+                if (!ready) {
+                    errorAlert.style.display = 'flex';
+                    errorMessage.innerText = 'تعذر الاتصال بخدمة المصادقة حالياً. تأكد من اتصالك بالإنترنت ثم أعد تحميل الصفحة.';
+                    return;
+                }
+
+                window.dbService.onAuthStateChanged(user => {
+                    if (user) {
+                        window.location.href = 'admin-secure-dashboard.html';
+                    }
+                });
+            }
+
+            checkSetup();
+
+            // Submit Handler
+            if (loginForm) {
+                loginForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+
+                    const email = document.getElementById('login-email').value.trim();
+                    const password = document.getElementById('login-password').value;
+
+                    errorAlert.style.display = 'none';
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التحقق...';
+
+                    try {
+                        await window.dbService.login(email, password);
+                        window.location.href = 'admin-secure-dashboard.html';
+                    } catch (err) {
+                        console.error('Login failure:', err);
+                        errorAlert.style.display = 'flex';
+                        const code = String((err && err.code) || '');
+                        if (code === 'auth/network-request-failed') {
+                            errorMessage.innerText = 'تعذر الاتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى.';
+                        } else if (code === 'auth/too-many-requests') {
+                            errorMessage.innerText = 'تم حظر المحاولات مؤقتاً لكثرة المحاولات. حاول لاحقاً.';
+                        } else if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+                            errorMessage.innerText = 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+                        } else {
+                            errorMessage.innerText = 'حدث خطأ أثناء تسجيل الدخول. تأكد من البيانات واتصال الإنترنت.';
+                        }
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> تسجيل الدخول';
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
